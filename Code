@@ -1,0 +1,29 @@
+import pandas as pd
+import numpy as np
+import yfinance as yf
+import datetime
+from datetime import date, timedelta
+from dateutil.relativedelta import relativedelta
+
+def pastyear():
+    today = date.today()
+    return [(today - relativedelta(months=i)).replace(day=1) for i in range(12)]
+
+def closeprice(ticker, lookahead_days=7, oldest_first=False):
+    x = yf.Ticker(ticker)
+    closes = []
+    for d in pastyear():
+        start, end = pd.Timestamp(d), pd.Timestamp(d + relativedelta(days=lookahead_days))
+        df = x.history(start=start, end=end)
+        closes.append(float(df["Close"].iloc[0]) if not df.empty else None)
+    return closes[::-1] if oldest_first else closes
+
+prices = closeprice("SPY", oldest_first=True) #Edit the ticker on this line to test different ETFS/Equities
+
+  def sharperatio(prices, rfrate):
+    p = np.array([x for x in prices if x is not None], float)
+    r = p[1:] / p[:-1] - 1
+    rf = 0.03*1/12 #Adjust the 0.3 depending on what you want to use for the risk free rate
+    return (r.mean() - rf) / r.std(ddof=1)
+  s = sharperatio(prices, 0.052)
+print(s)
